@@ -209,6 +209,35 @@ func availableChild() throws {
 }
 
 @Test
+func availableChildNumbering() throws {
+    let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent(
+            "RsFoundationTest_AvailableChildNumbering_\(UUID().uuidString)",
+            isDirectory: true
+        )
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+
+    func next(_ base: String, separator: String = " ", numberStart: Int = 2, numberWidth: Int = 0) -> String? {
+        directory.availableChild(
+            baseNamed: base, separator: separator, numberStart: numberStart, numberWidth: numberWidth
+        )?.lastPathComponent
+    }
+
+    // Numbering from 2 with a custom separator: unnumbered first, then 2 and 3.
+    #expect(next("a.jpg", separator: "-") == "a.jpg")
+    try Data().write(to: directory.appendingPathComponent("a.jpg"))
+    #expect(next("a.jpg", separator: "-") == "a-2.jpg")
+    try Data().write(to: directory.appendingPathComponent("a-2.jpg"))
+    #expect(next("a.jpg", separator: "-") == "a-3.jpg")
+
+    // Numbering from 1 with zero padding: every file is numbered.
+    #expect(next("b.jpg", separator: "_", numberStart: 1, numberWidth: 2) == "b_01.jpg")
+    try Data().write(to: directory.appendingPathComponent("b_01.jpg"))
+    #expect(next("b.jpg", separator: "_", numberStart: 1, numberWidth: 2) == "b_02.jpg")
+}
+
+@Test
 func reachableChildMatching() throws {
     let directory = FileManager.default.temporaryDirectory
         .appendingPathComponent(

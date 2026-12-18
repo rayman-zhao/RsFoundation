@@ -176,16 +176,26 @@ extension URL {
         return self.appending(component: match)
     }
 
-    public func availableChild(baseNamed child: String) -> URL? {
+    /// Gets the URL of a child of this directory that doesn't exist yet: `child` itself when free,
+    /// otherwise `child` with a sequence number appended. Numbers count up from `numberStart`, joined
+    /// to the base name by `separator` and zero-padded to `numberWidth` digits; numbering from 2
+    /// leaves the first file unnumbered (`a.txt`, `a 2.txt`, `a 3.txt` …).
+    public func availableChild(
+        baseNamed child: String,
+        separator: String = " ",
+        numberStart: Int = 2,
+        numberWidth: Int = 0
+    ) -> URL? {
         guard self.isDirectory else { return nil }
 
         let childURL = URL(filePath: child)
         let baseName = childURL.deletingPathExtension().lastPathComponent
         let pathExtension = childURL.pathExtension
-        var index = 1
+        var index = numberStart == 2 ? 1 : max(numberStart, 1)
 
         while true {
-            let name = index == 1 ? baseName : "\(baseName) \(index)"
+            let number = numberWidth > 1 ? String(format: "%0\(numberWidth)lld", index) : "\(index)"
+            let name = index == 1 && numberStart == 2 ? baseName : baseName + separator + number
             let candidate = pathExtension.isEmpty ? name : "\(name).\(pathExtension)"
             let url = self.appending(component: candidate)
 
